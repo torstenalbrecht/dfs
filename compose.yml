@@ -1,0 +1,6 @@
+services:
+  fluglotsen-trainer:
+    image: nginx:alpine
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+    restart: unless-stopped
