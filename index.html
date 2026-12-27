@@ -121,7 +121,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.82rem}
 </div>
 
 <script>
-/* ---------- Hilfsfunktionen ---------- */
+/* ---------- Helper functions ---------- */
 const $ = s => document.querySelector(s);
 const R = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
 const pick = a => a[Math.floor(Math.random()*a.length)];
@@ -138,13 +138,13 @@ function Q(prompt, correct, distractors, explain, opts={}){
   const options = shuffle([correct, ...ds.slice(0,n-1)]);
   return {prompt, options, answer: options.indexOf(correct), explain, svg: opts.svg||'', svgOpts: !!opts.svgOpts};
 }
-// numerische Distraktoren: zuerst "typische Fehler", dann Nachbarwerte
+// numeric distractors: first "typical mistakes", then neighbouring values
 function nd(c, typical=[], step=1, allowNeg=false){
   const near = shuffle([c+step,c-step,c+2*step,c-2*step,c+3*step,c+5*step,c-5*step]);
   return [...shuffle(typical), ...near].filter(x => Number.isFinite(x) && x!==c && (allowNeg || x>0));
 }
 
-/* ---------- 1. Kopfrechnen ---------- */
+/* ---------- 1. Mental arithmetic ---------- */
 const genKopf = [
   () => { const a=R(13,98), b=R(3,9), c=a*b, t=Math.floor(a/10)*10, o=a%10;
     return Q(`<span class="big">${a} × ${b} = ?</span>`, fmt(c), nd(c,[c+b,c-b,c+10,c-10]).map(fmt),
@@ -176,7 +176,7 @@ const genKopf = [
 ];
 function gcd(a,b){return b?gcd(b,a%b):a;}
 
-/* ---------- 2. Textaufgaben (Luftfahrt) ---------- */
+/* ---------- 2. Word problems (aviation) ---------- */
 const genText = [
   () => { const s=pick([240,300,360,420,480,540,600]), m=pick([5,10,15,20,25,30,40,45]), d=s*m/60;
     return Q(`Ein Flugzeug fliegt mit einer Grundgeschwindigkeit von <b>${s} kt</b> (Knoten = NM pro Stunde). Wie viele Minuten braucht es für <b>${d} NM</b>?`,
@@ -216,7 +216,7 @@ const genText = [
       `${t(h*60+mi)} + ${dh} h = ${t(h*60+mi+dh*60)}, + ${dm} min = ${t(tot)}. Über 60 Minuten hinaus in die nächste Stunde übertragen.`); },
 ];
 
-/* ---------- 3. Zahlenreihen ---------- */
+/* ---------- 3. Number series ---------- */
 function genReihe(){
   const t=R(0,7); let s=[], rule='';
   if(t===0){ const a=R(2,60), d=pick([-9,-7,-6,-4,3,4,6,7,8,9,11,12,13,17]); for(let i=0;i<7;i++) s.push(a+i*d); rule=`Konstante Differenz: jeweils ${d>0?'+':'−'}${Math.abs(d)}.`; if(s[6]<0) return genReihe(); }
@@ -232,7 +232,7 @@ function genReihe(){
     nd(c,[s[5]+last, s[5]+(s[5]-s[4])+1, c+R(1,3), c-R(1,3)].filter(x=>x!==c), 2).map(fmt), rule);
 }
 
-/* ---------- 4. Kurse & Richtungen ---------- */
+/* ---------- 4. Courses & directions ---------- */
 const DIR8=['N','NO','O','SO','S','SW','W','NW'];
 const genKurs = [
   () => { const h=R(1,36)*10, tr=R(3,17)*10, right=Math.random()<.5, c=right?h+tr:h-tr, w=right?h-tr:h+tr;
@@ -258,7 +258,7 @@ const genKurs = [
       `3 Uhr = 90° rechts, 6 Uhr = hinten, 9 Uhr = 90° links, 12 Uhr = vorne. ${DIR8[hi]} + ${cl===12?0:cl*30}° → ${DIR8[res]}.`); },
 ];
 
-/* ---------- 5. Mentale Rotation ---------- */
+/* ---------- 5. Mental rotation ---------- */
 const norm = cs => { const mx=Math.min(...cs.map(c=>c[0])), my=Math.min(...cs.map(c=>c[1])); return cs.map(([x,y])=>[x-mx,y-my]); };
 const keyOf = cs => norm(cs).map(c=>c.join(',')).sort().join(';');
 const rot = cs => cs.map(([x,y])=>[-y,x]);
@@ -280,7 +280,7 @@ function shapeSvg(cs, color='#2bb6e0', size=96){
   const ox=(80-w*s)/2, oy=(80-h*s)/2;
   const set=new Set(cs.map(c=>c.join(',')));
   let r=cs.map(([x,y])=>`<rect x="${ox+x*s}" y="${oy+y*s}" width="${s}" height="${s}" fill="${color}" fill-opacity=".85" stroke="#0a1220" stroke-width="1.5"/>`).join('');
-  // Markierungspunkt auf einem Feld macht die Figur eindeutiger
+  // a marker dot on one square makes the shape less ambiguous
   return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" rx="8" fill="#0d1727"/>${r}</svg>`;
 }
 function genRotation(){
@@ -292,7 +292,7 @@ function genRotation(){
     {svg: shapeSvg(base,'#2bb6e0',130), svgOpts:true});
 }
 
-/* ---------- 6. Würfelnetze ---------- */
+/* ---------- 6. Cube nets ---------- */
 function foldNet(cells){
   const map=new Map(cells.map((c,i)=>[c.join(','),i])), st=new Array(cells.length), neg=a=>a.map(x=>-x);
   st[0]={n:[0,0,-1],u:[1,0,0],v:[0,1,0]}; const q=[0];
@@ -330,7 +330,7 @@ function genWuerfel(){
   return Q(`Das Netz wird zu einem Würfel gefaltet. Welches Flächenpaar liegt sich <b>gegenüber</b>?`, correct, shuffle(adj), expl, {svg});
 }
 
-/* ---------- 7. Radar-Lagebild ---------- */
+/* ---------- 7. Radar picture ---------- */
 function radarBase(){
   return `<rect width="300" height="300" rx="14" fill="#06101c"/>`+
     [45,90,135].map(r=>`<circle cx="150" cy="150" r="${r}" fill="none" stroke="#3ddc97" stroke-opacity=".18"/>`).join('')+
@@ -362,7 +362,7 @@ const genRadar = [
       `A: ${dA} NM bei ${sA} kt (${f(sA/60)} NM/min) → ${f(tA)} min. B: ${dB} NM bei ${sB} kt (${f(sB/60)} NM/min) → ${f(tB)} min.`, {svg, n:3}); },
 ];
 
-/* ---------- Module ---------- */
+/* ---------- Modules ---------- */
 const MODULES = [
   {id:'kopf',  name:'Kopfrechnen',            tag:'Zahlen',  icon:'＋', desc:'Grundrechenarten, Prozent, Brüche und Dezimalzahlen – ohne Taschenrechner, auf Tempo.', gen:()=>pick(genKopf)()},
   {id:'text',  name:'Textaufgaben Luftfahrt', tag:'Zahlen',  icon:'✈', desc:'Weg–Zeit–Geschwindigkeit in Knoten und NM, Sinkflug, Aufholen, Einheiten, Uhrzeiten.', gen:()=>pick(genText)()},
@@ -372,15 +372,15 @@ const MODULES = [
   {id:'cube',  name:'Würfelnetze',            tag:'Räumlich',icon:'▦', desc:'Netze im Kopf zum Würfel falten: welche Flächen liegen sich gegenüber?', gen:genWuerfel},
   {id:'radar', name:'Radar-Lagebild',         tag:'Räumlich',icon:'◎', desc:'Positionen aus Sicht des Piloten bestimmen und Ankunftszeiten vergleichen.', gen:()=>pick(genRadar)()},
 ];
-const EXAM_MIX = {kopf:4,text:4,reihe:3,kurs:4,rot:3,cube:3,radar:3}; // 24 Aufgaben
+const EXAM_MIX = {kopf:4,text:4,reihe:3,kurs:4,rot:3,cube:3,radar:3}; // 24 tasks
 const EXAM_MIN = 18;
 const PRACTICE_N = 10;
 
-/* ---------- Speicher (nur dieser Browser) ---------- */
+/* ---------- Storage (this browser only) ---------- */
 function loadStats(){ try{ return JSON.parse(localStorage.getItem('fl-trainer-v1')||'{}'); }catch(e){ return {}; } }
 function saveStats(id,pct){ try{ const s=loadStats(); const o=s[id]||{best:0,runs:0}; o.best=Math.max(o.best,pct); o.runs++; o.last=pct; s[id]=o; localStorage.setItem('fl-trainer-v1',JSON.stringify(s)); }catch(e){} }
 
-/* ---------- Ansichten ---------- */
+/* ---------- Views ---------- */
 let S=null, tick=null;
 function home(){
   clearInterval(tick); S=null; $('#homeBtn').style.display='none';
